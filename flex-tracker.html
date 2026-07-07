@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Amazon Flex Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f3f4f6}
+input,select,textarea{font-family:inherit;font-size:14px}
+button{cursor:pointer;font-family:inherit}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:4px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:#f3f4f6}
+.header{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;padding:40px 20px 28px}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start}
+.header-title{font-size:22px;font-weight:800;margin-top:2px}
+.header-sub{font-size:11px;opacity:.75;letter-spacing:.5px}
+.header-year{font-size:11px;opacity:.75;text-align:right}
+.header-year b{font-size:16px;color:#fff;display:block}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.mini-stat{background:rgba(255,255,255,.18);border-radius:14px;padding:10px;text-align:center}
+.mini-stat .lbl{font-size:11px;opacity:.8}
+.mini-stat .val{font-size:14px;font-weight:700;margin-top:2px}
+.tabs{display:flex;background:#fff;border-bottom:1px solid #f0f0f0;position:sticky;top:0;z-index:40;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 2px 8px;font-size:10px;color:#9ca3af;border:none;background:none;border-bottom:2px solid transparent;transition:.15s}
+.tab-btn.active{color:#f97316;border-bottom-color:#f97316}
+.tab-btn .ico{font-size:18px;margin-bottom:2px}
+.content{padding:16px;padding-bottom:80px}
+.card{background:#fff;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.07);overflow:hidden;margin-bottom:12px}
+.card-header{padding:14px 16px;border-bottom:1px solid #f9f9f9;display:flex;justify-content:space-between;align-items:center}
+.card-header h3{font-size:14px;font-weight:700;color:#374151}
+.row-item{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid #f9f9f9;cursor:pointer}
+.row-item:last-child{border-bottom:none}
+.row-item:active{background:#fafafa}
+.row-main{font-size:13px;font-weight:600;color:#1f2937}
+.row-sub{font-size:11px;color:#9ca3af;margin-top:2px}
+.row-right{text-align:right}
+.row-inc{font-size:14px;font-weight:700;color:#16a34a}
+.row-exp{font-size:11px;color:#ef4444;margin-top:1px}
+.row-profit{font-size:11px;color:#3b82f6}
+.fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;border-radius:30px;padding:14px 28px;font-size:15px;font-weight:700;box-shadow:0 4px 20px rgba(249,115,22,.5);z-index:30}
+.fab:active{transform:translateX(-50%) scale(.95)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-box{border-radius:18px;padding:16px}
+.stat-box .ico{font-size:22px}
+.stat-box .lbl{font-size:11px;margin-top:6px;opacity:.7}
+.stat-box .val{font-size:16px;font-weight:700;margin-top:2px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #f0f0f0;position:sticky;top:0;background:#fff;z-index:1}
+.modal-head h2{font-size:16px;font-weight:700;color:#1f2937}
+.modal-close{font-size:24px;color:#9ca3af;border:none;background:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.field label{display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:5px}
+.field .hint{font-size:11px;color:#9ca3af;margin-top:3px}
+.inp{width:100%;border:1.5px solid #e5e7eb;border-radius:14px;padding:11px 14px;font-size:14px;background:#fff;outline:none;transition:.15s}
+.inp:focus{border-color:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.12)}
+.btn-primary{width:100%;padding:15px;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;border-radius:16px;font-size:15px;font-weight:700;transition:.15s;cursor:pointer}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary:disabled{opacity:.5}
+.btn-danger{width:100%;padding:13px;background:#fef2f2;color:#ef4444;border:1.5px solid #fee2e2;border-radius:16px;font-size:14px;font-weight:600;cursor:pointer}
+.img-upload{border:2px dashed #e5e7eb;border-radius:16px;padding:12px;text-align:center;cursor:pointer;transition:.15s}
+.img-upload:hover{border-color:#f97316}
+.img-upload .ph{font-size:28px}
+.img-upload .pt{font-size:12px;color:#9ca3af;margin-top:4px}
+.img-upload img{max-height:140px;border-radius:12px;object-fit:contain}
+.exp-card{border:1.5px solid #f3f4f6;border-radius:16px;padding:12px;background:#fafafa;display:flex;flex-direction:column;gap:8px}
+.exp-row{display:flex;gap:8px;align-items:center}
+.badge-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{background:#f3f4f6;border-radius:20px;font-size:11px;padding:3px 8px}
+.detail-block{background:#fff7ed;border-radius:16px;padding:14px}
+.detail-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+.detail-row .dlbl{color:#6b7280}
+.detail-row .dval{font-weight:600;color:#1f2937}
+.info-box{border-radius:16px;padding:14px;font-size:12px;line-height:1.7;margin-bottom:10px}
+.info-amber{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.info-blue{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+.empty{text-align:center;padding:60px 20px;color:#9ca3af}
+.empty .eico{font-size:48px;margin-bottom:10px}
+.empty .etxt{font-size:15px;font-weight:600;color:#6b7280}
+.empty .esub{font-size:12px;margin-top:4px}
+.svc-select{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1.5px solid #e5e7eb;border-radius:14px;cursor:pointer;margin-bottom:6px;transition:.15s}
+.svc-select.sel{background:#fff7ed;border-color:#f97316}
+.confirm-row{display:flex;gap:8px}
+.confirm-row button{flex:1;padding:13px;border-radius:14px;font-size:14px;font-weight:600;border:none;cursor:pointer}
+.mileage-note{background:#fff7ed;border-radius:12px;padding:10px;text-align:center;font-size:13px;color:#c2410c;font-weight:600}
+.summary-bar{display:flex;justify-content:space-between;padding:8px 14px;background:#f9fafb;border-radius:12px;font-size:13px}
+.big-profit{background:linear-gradient(135deg,#f97316,#dc2626);color:#fff;border-radius:20px;padding:20px;text-align:center;margin-bottom:12px}
+.big-profit .bp-lbl{font-size:12px;opacity:.8}
+.big-profit .bp-val{font-size:38px;font-weight:800;margin-top:4px}
+.big-profit .bp-sub{font-size:11px;opacity:.7;margin-top:4px}
+.icon-grid{display:flex;flex-wrap:wrap;gap:6px}
+.icon-btn{font-size:20px;padding:6px;border-radius:10px;border:2px solid transparent;background:none;transition:.1s;cursor:pointer}
+.icon-btn.active{background:#fff7ed;border-color:#f97316;transform:scale(1.15)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect,useRef}=React;
+const h=React.createElement;
+
+function gid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function fmt(n){return'£'+Number(n||0).toFixed(2)}
+function fmi(n){return Number(n||0).toFixed(1)+' mi'}
+function dlbl(d){return new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function dlblLong(d){return new Date(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+
+async function compressImg(file){
+  return new Promise(res=>{
+    const r=new FileReader();
+    r.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const c=document.createElement('canvas');
+        const max=600,ratio=Math.min(max/img.width,max/img.height,1);
+        c.width=Math.round(img.width*ratio);c.height=Math.round(img.height*ratio);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        res(c.toDataURL('image/jpeg',.65));
+      };img.src=e.target.result;
+    };r.readAsDataURL(file);
+  });
+}
+
+const DB={cats:'fx:cats',svcs:'fx:svcs',pays:'fx:pays'};
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Storage full! Please take a backup and reduce photo uploads.')}}
+
+const DEF_CATS=[
+  {id:'c1',name:'Fuel',icon:'⛽'},
+  {id:'c2',name:'Food & Drink',icon:'🍔'},
+  {id:'c3',name:'Vehicle Repair',icon:'🔧'},
+  {id:'c4',name:'Insurance',icon:'🛡️'},
+  {id:'c5',name:'Parking',icon:'🅿️'},
+  {id:'c6',name:'Charging / Electric',icon:'🔌'},
+  {id:'c7',name:'Other',icon:'📦'},
+];
+
+// ── SHARED COMPONENTS ─────────────────────────────────────────────
+function Modal({title,onClose,children}){
+  return h('div',{className:'overlay',onClick:onClose},
+    h('div',{className:'modal',onClick:e=>e.stopPropagation()},
+      h('div',{className:'modal-head'},
+        h('h2',null,title),
+        h('button',{className:'modal-close',onClick:onClose},'×')
+      ),
+      h('div',{className:'modal-body'},children)
+    )
+  );
+}
+function Field({label,hint,children}){
+  return h('div',{className:'field'},h('label',null,label),children,hint&&h('div',{className:'hint'},hint));
+}
+function ImgUpload({label,value,onChange}){
+  const ref=useRef();
+  async function hf(e){const f=e.target.files[0];if(!f)return;onChange(await compressImg(f));e.target.value='';}
+  return h('div',{className:'field'},
+    label&&h('label',null,label),
+    h('div',{className:'img-upload',onClick:()=>ref.current.click()},
+      value?h('img',{src:value,alt:'img'}):h('div',null,h('div',{className:'ph'},'📷'),h('div',{className:'pt'},'Tap to upload photo / receipt'))
+    ),
+    h('input',{ref,type:'file',accept:'image/*',capture:'environment',style:{display:'none'},onChange:hf}),
+    value&&h('button',{onClick:()=>onChange(null),style:{fontSize:11,color:'#ef4444',marginTop:4,background:'none',border:'none',cursor:'pointer'}},'× Remove photo')
+  );
+}
+function Empty({icon,text,sub}){
+  return h('div',{className:'empty'},h('div',{className:'eico'},icon),h('div',{className:'etxt'},text),sub&&h('div',{className:'esub'},sub));
+}
+function rRow(lbl,val,color){
+  return h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'9px 0',borderBottom:'1px solid #f3f4f6',fontSize:13}},
+    h('span',{style:{color:'#6b7280'}},lbl),
+    h('span',{style:{fontWeight:700,color:color||'#1f2937'}},val)
+  );
+}
+
+// ── APP ───────────────────────────────────────────────────────────
+function App(){
+  const [tab,setTab]=useState('dashboard');
+  const [cats,setCats]=useState(()=>lsGet(DB.cats)||DEF_CATS);
+  const [svcs,setSvcs]=useState(()=>lsGet(DB.svcs)||[]);
+  const [pays,setPays]=useState(()=>lsGet(DB.pays)||[]);
+  const [modal,setModal]=useState(null);
+  const [sel,setSel]=useState(null);
+
+  function saveCats(v){setCats(v);lsSet(DB.cats,v)}
+  function saveSvcs(v){setSvcs(v);lsSet(DB.svcs,v)}
+  function savePays(v){setPays(v);lsSet(DB.pays,v)}
+
+  const now=new Date();
+  const tyStart=now.getMonth()>3||(now.getMonth()===3&&now.getDate()>=6)
+    ?new Date(now.getFullYear(),3,6):new Date(now.getFullYear()-1,3,6);
+  const tyYear=tyStart.getFullYear();
+
+  const tyS=svcs.filter(s=>new Date(s.date)>=tyStart);
+  const tyInc=tyS.reduce((a,x)=>a+(Number(x.income)||0),0);
+  const tyExp=tyS.reduce((a,x)=>a+(x.expenses||[]).reduce((b,e)=>b+(Number(e.amount)||0),0),0);
+  const tyMi=tyS.reduce((a,x)=>a+Math.max(0,(Number(x.endMileage)||0)-(Number(x.startMileage)||0)),0);
+
+  const TABS=[
+    {id:'dashboard',label:'Home',ico:'🏠'},
+    {id:'services',label:'Deliveries',ico:'🚗'},
+    {id:'payments',label:'Payments',ico:'💳'},
+    {id:'report',label:'Tax Report',ico:'📋'},
+    {id:'settings',label:'Settings',ico:'⚙️'},
+  ];
+
+  return h('div',{className:'app'},
+    h('div',{className:'header'},
+      h('div',{className:'header-top'},
+        h('div',null,
+          h('div',{className:'header-sub'},'AMAZON FLEX · LONDON'),
+          h('div',{className:'header-title'},'Flex Income Tracker')
+        ),
+        h('div',{className:'header-year'},'Tax Year',h('b',null,tyYear+'/'+(tyYear+1)))
+      ),
+      h('div',{className:'mini-stats'},
+        h('div',{className:'mini-stat'},h('div',{className:'lbl'},'Income'),h('div',{className:'val'},fmt(tyInc))),
+        h('div',{className:'mini-stat'},h('div',{className:'lbl'},'Expenses'),h('div',{className:'val'},fmt(tyExp))),
+        h('div',{className:'mini-stat',style:{background:'rgba(255,255,255,.3)'}},h('div',{className:'lbl'},'Profit'),h('div',{className:'val'},fmt(tyInc-tyExp)))
+      )
+    ),
+    h('div',{className:'tabs'},
+      TABS.map(t=>h('button',{key:t.id,className:'tab-btn'+(tab===t.id?' active':''),onClick:()=>setTab(t.id)},
+        h('span',{className:'ico'},t.ico),t.label
+      ))
+    ),
+    h('div',{className:'content'},
+      tab==='dashboard'&&h(Dashboard,{svcs,cats,tyInc,tyExp,tyMi,onView:s=>{setSel(s);setModal('svc-detail')}}),
+      tab==='services'&&h(Services,{svcs,cats,onView:s=>{setSel(s);setModal('svc-detail')}}),
+      tab==='payments'&&h(Payments,{pays,svcs,onAdd:()=>setModal('pay-form'),onView:p=>{setSel(p);setModal('pay-detail')}}),
+      tab==='report'&&h(Report,{svcs,cats,tyYear}),
+      tab==='settings'&&h(Settings,{cats,svcs,pays,saveCats,onRestore:({cats:c,services:s,payments:p})=>{saveCats(c);saveSvcs(s);savePays(p)}})
+    ),
+    (tab==='dashboard'||tab==='services')&&h('button',{className:'fab',onClick:()=>setModal('svc-form')},'+ Log New Delivery'),
+    modal==='svc-form'&&h(SvcForm,{cats,onClose:()=>setModal(null),onSave:svc=>{saveSvcs([{...svc,id:gid(),createdAt:Date.now()},...svcs]);setModal(null)}}),
+    modal==='svc-detail'&&sel&&h(SvcDetail,{svc:sel,cats,onClose:()=>setModal(null),onDelete:()=>{saveSvcs(svcs.filter(x=>x.id!==sel.id));setModal(null)}}),
+    modal==='pay-form'&&h(PayForm,{svcs,pays,onClose:()=>setModal(null),onSave:pay=>{savePays([{...pay,id:gid(),createdAt:Date.now()},...pays]);setModal(null)}}),
+    modal==='pay-detail'&&sel&&h(PayDetail,{pay:sel,svcs,onClose:()=>setModal(null),onDelete:()=>{savePays(pays.filter(x=>x.id!==sel.id));setModal(null)}})
+  );
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────
+function Dashboard({svcs,cats,tyInc,tyExp,tyMi,onView}){
+  const recent=[...svcs].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+  return h('div',null,
+    h('div',{className:'stat-grid'},
+      h('div',{className:'stat-box',style:{background:'#eff6ff'}},h('div',{className:'ico'},'🚗'),h('div',{className:'lbl',style:{color:'#3b82f6'}},'Miles This Year'),h('div',{className:'val',style:{color:'#1d4ed8'}},fmi(tyMi))),
+      h('div',{className:'stat-box',style:{background:'#f5f3ff'}},h('div',{className:'ico'},'🧾'),h('div',{className:'lbl',style:{color:'#7c3aed'}},'Total Deliveries'),h('div',{className:'val',style:{color:'#5b21b6'}},svcs.length))
+    ),
+    recent.length===0
+      ?h(Empty,{icon:'🚗',text:'No deliveries logged yet',sub:'Tap the + button to log your first delivery'})
+      :h('div',{className:'card'},
+        h('div',{className:'card-header'},h('h3',null,'Recent Deliveries')),
+        recent.map(s=>{
+          const exp=(s.expenses||[]).reduce((a,e)=>a+(Number(e.amount)||0),0);
+          const mi=Math.max(0,(Number(s.endMileage)||0)-(Number(s.startMileage)||0));
+          return h('div',{key:s.id,className:'row-item',onClick:()=>onView(s)},
+            h('div',null,
+              h('div',{className:'row-main'},dlbl(s.date)),
+              h('div',{className:'row-sub'},'🚗 '+fmi(mi)+' · '+( s.expenses||[]).length+' expense(s)'),
+              s.notes&&h('div',{className:'row-sub'},s.notes),
+              h('div',{className:'badge-row'},(s.expenses||[]).map((e,j)=>{
+                const cat=cats.find(c=>c.id===e.catId);
+                return h('span',{key:j,className:'tag'},cat?.icon+' '+fmt(e.amount));
+              }))
+            ),
+            h('div',{className:'row-right'},
+              h('div',{className:'row-inc'},fmt(s.income)),
+              exp>0&&h('div',{className:'row-exp'},'-'+fmt(exp)),
+              h('div',{className:'row-profit'},fmt(s.income-exp))
+            )
+          );
+        })
+      )
+  );
+}
+
+// ── SERVICES ────────────────────────────────────────────────────
+function Services({svcs,cats,onView}){
+  const sorted=[...svcs].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const totInc=sorted.reduce((a,s)=>a+(Number(s.income)||0),0);
+  const totExp=sorted.reduce((a,s)=>a+(s.expenses||[]).reduce((b,e)=>b+(Number(e.amount)||0),0),0);
+  return h('div',null,
+    sorted.length>0&&h('div',{className:'stat-grid'},
+      h('div',{className:'stat-box',style:{background:'#f0fdf4'}},h('div',{className:'lbl',style:{color:'#16a34a'}},'Total Income'),h('div',{className:'val',style:{color:'#15803d'}},fmt(totInc))),
+      h('div',{className:'stat-box',style:{background:'#fef2f2'}},h('div',{className:'lbl',style:{color:'#ef4444'}},'Total Expenses'),h('div',{className:'val',style:{color:'#dc2626'}},fmt(totExp)))
+    ),
+    sorted.length===0
+      ?h(Empty,{icon:'🚗',text:'No deliveries logged yet',sub:'Tap the + button below'})
+      :h('div',{className:'card'},
+        sorted.map(s=>{
+          const exp=(s.expenses||[]).reduce((a,e)=>a+(Number(e.amount)||0),0);
+          const mi=Math.max(0,(Number(s.endMileage)||0)-(Number(s.startMileage)||0));
+          return h('div',{key:s.id,className:'row-item',onClick:()=>onView(s)},
+            h('div',null,
+              h('div',{className:'row-main'},dlbl(s.date)),
+              h('div',{className:'row-sub'},'🚗 '+fmi(mi)+' | Odometer: '+s.startMileage+' → '+s.endMileage),
+              s.notes&&h('div',{className:'row-sub'},s.notes),
+              h('div',{className:'badge-row'},(s.expenses||[]).map((e,j)=>{
+                const cat=cats.find(c=>c.id===e.catId);
+                return h('span',{key:j,className:'tag'},cat?.icon+' '+fmt(e.amount));
+              }))
+            ),
+            h('div',{className:'row-right'},
+              h('div',{className:'row-inc'},fmt(s.income)),
+              exp>0&&h('div',{className:'row-exp'},'-'+fmt(exp)),
+              h('div',{className:'row-profit'},fmt(s.income-exp))
+            )
+          );
+        })
+      ),
+    h('div',{style:{height:80}})
+  );
+}
+
+// ── SVC FORM ────────────────────────────────────────────────────
+function SvcForm({cats,onClose,onSave}){
+  const [date,setDate]=useState(new Date().toISOString().split('T')[0]);
+  const [income,setIncome]=useState('');
+  const [iPhoto,setIPhoto]=useState(null);
+  const [smi,setSmi]=useState('');
+  const [emi,setEmi]=useState('');
+  const [notes,setNotes]=useState('');
+  const [exps,setExps]=useState([]);
+  const [busy,setBusy]=useState(false);
+
+  const miles=parseFloat(emi)-parseFloat(smi);
+  function addExp(){setExps([...exps,{id:gid(),catId:cats[0]?.id||'',amount:'',note:'',receipt:null}])}
+  function updExp(id,k,v){setExps(exps.map(e=>e.id===id?{...e,[k]:v}:e))}
+  function delExp(id){setExps(exps.filter(e=>e.id!==id))}
+
+  function save(){
+    if(!income)return;
+    setBusy(true);
+    onSave({date,income:parseFloat(income)||0,incomePhoto:iPhoto,
+      startMileage:parseFloat(smi)||0,endMileage:parseFloat(emi)||0,notes,
+      expenses:exps.map(e=>({...e,amount:parseFloat(e.amount)||0}))});
+  }
+
+  return h(Modal,{title:'Log New Delivery',onClose},
+    h(Field,{label:'Date'},h('input',{className:'inp',type:'date',value:date,onChange:e=>setDate(e.target.value)})),
+    h(Field,{label:'Delivery Income (£)',hint:'Amount shown in the Amazon Flex app for this block'},
+      h('input',{className:'inp',type:'number',step:'0.01',value:income,placeholder:'0.00',onChange:e=>setIncome(e.target.value)})
+    ),
+    h(ImgUpload,{label:'Income Confirmation Photo (optional)',value:iPhoto,onChange:setIPhoto}),
+    h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}},
+      h(Field,{label:'Odometer Start (mi)'},h('input',{className:'inp',type:'number',value:smi,placeholder:'e.g. 12345',onChange:e=>setSmi(e.target.value)})),
+      h(Field,{label:'Odometer End (mi)'},h('input',{className:'inp',type:'number',value:emi,placeholder:'e.g. 12400',onChange:e=>setEmi(e.target.value)}))
+    ),
+    !isNaN(miles)&&miles>0&&h('div',{className:'mileage-note'},'🚗 '+miles.toFixed(1)+' miles driven this delivery'),
+    h(Field,{label:'Notes (optional)'},h('input',{className:'inp',value:notes,placeholder:'e.g. East London, morning shift',onChange:e=>setNotes(e.target.value)})),
+    h('div',null,
+      h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}},
+        h('label',{style:{fontSize:13,fontWeight:600,color:'#374151'}},'Expenses for this delivery'),
+        h('button',{onClick:addExp,style:{background:'#fff7ed',color:'#f97316',border:'none',borderRadius:20,padding:'4px 12px',fontSize:12,fontWeight:600,cursor:'pointer'}},'+ Add expense')
+      ),
+      exps.map(exp=>h('div',{key:exp.id,className:'exp-card'},
+        h('div',{className:'exp-row'},
+          h('select',{className:'inp',style:{flex:1},value:exp.catId,onChange:e=>updExp(exp.id,'catId',e.target.value)},
+            cats.map(c=>h('option',{key:c.id,value:c.id},c.icon+' '+c.name))
+          ),
+          h('input',{className:'inp',type:'number',step:'0.01',value:exp.amount,placeholder:'£',onChange:e=>updExp(exp.id,'amount',e.target.value),style:{width:90}}),
+          h('button',{onClick:()=>delExp(exp.id),style:{background:'none',border:'none',fontSize:20,color:'#ef4444',cursor:'pointer'}},'🗑')
+        ),
+        h('input',{className:'inp',value:exp.note,placeholder:'Description (optional)',onChange:e=>updExp(exp.id,'note',e.target.value)}),
+        h(ImgUpload,{label:'Receipt / Invoice',value:exp.receipt,onChange:v=>updExp(exp.id,'receipt',v)})
+      ))
+    ),
+    exps.length>0&&h('div',{className:'summary-bar'},
+      h('span',{style:{color:'#6b7280'}},'Total expenses:'),
+      h('span',{style:{fontWeight:700,color:'#ef4444'}},fmt(exps.reduce((a,e)=>a+(parseFloat(e.amount)||0),0)))
+    ),
+    h('button',{className:'btn-primary',disabled:busy,onClick:save},busy?'Saving...':'✅ Save Delivery')
+  );
+}
+
+// ── SVC DETAIL ──────────────────────────────────────────────────
+function SvcDetail({svc:s,cats,onClose,onDelete}){
+  const [conf,setConf]=useState(false);
+  const totExp=(s.expenses||[]).reduce((a,e)=>a+(Number(e.amount)||0),0);
+  const mi=Math.max(0,(Number(s.endMileage)||0)-(Number(s.startMileage)||0));
+  return h(Modal,{title:'Delivery Details',onClose},
+    h('div',{className:'detail-block'},
+      h('div',{className:'detail-row'},h('span',{className:'dlbl'},'📅 Date'),h('span',{className:'dval'},dlblLong(s.date))),
+      h('div',{className:'detail-row'},h('span',{className:'dlbl'},'💰 Income'),h('span',{style:{fontWeight:700,color:'#16a34a',fontSize:16}},fmt(s.income))),
+      h('div',{className:'detail-row'},h('span',{className:'dlbl'},'🚗 Odometer'),h('span',{className:'dval'},s.startMileage+' → '+s.endMileage+' mi')),
+      h('div',{className:'detail-row'},h('span',{className:'dlbl'},'📏 Distance'),h('span',{className:'dval'},fmi(mi))),
+      s.notes&&h('div',{className:'detail-row'},h('span',{className:'dlbl'},'📝 Notes'),h('span',{className:'dval'},s.notes))
+    ),
+    s.incomePhoto&&h('div',null,
+      h('label',{style:{fontSize:13,fontWeight:600,color:'#374151',display:'block',marginBottom:6}},'📸 Income Confirmation'),
+      h('img',{src:s.incomePhoto,style:{width:'100%',borderRadius:14,boxShadow:'0 2px 8px rgba(0,0,0,.1)'}})
+    ),
+    (s.expenses||[]).length>0&&h('div',null,
+      h('label',{style:{fontSize:13,fontWeight:600,color:'#374151',display:'block',marginBottom:8}},'💸 Expenses'),
+      s.expenses.map((e,i)=>{
+        const cat=cats.find(c=>c.id===e.catId);
+        return h('div',{key:i,style:{background:'#fef2f2',borderRadius:14,padding:12,marginBottom:8}},
+          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center'}},
+            h('span',{style:{fontWeight:600}},cat?.icon+' '+(cat?.name||'Other')),
+            h('span',{style:{color:'#dc2626',fontWeight:700}},fmt(e.amount))
+          ),
+          e.note&&h('div',{style:{fontSize:11,color:'#6b7280',marginTop:4}},e.note),
+          e.receipt&&h('img',{src:e.receipt,style:{width:'100%',borderRadius:10,marginTop:8}})
+        );
+      }),
+      h('div',{style:{display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:13,paddingTop:8,borderTop:'1px solid #f3f4f6'}},
+        h('span',null,'Total expenses'),h('span',{style:{color:'#dc2626'}},fmt(totExp))
+      )
+    ),
+    h('div',{style:{background:'#eff6ff',borderRadius:14,padding:14,display:'flex',justifyContent:'space-between',fontWeight:700}},
+      h('span',null,'Net Profit'),
+      h('span',{style:{color:s.income-totExp>=0?'#1d4ed8':'#dc2626'}},fmt(s.income-totExp))
+    ),
+    !conf
+      ?h('button',{className:'btn-danger',onClick:()=>setConf(true)},'🗑 Delete this delivery')
+      :h('div',{className:'confirm-row'},
+          h('button',{onClick:onDelete,style:{background:'#ef4444',color:'#fff'}},'Yes, delete'),
+          h('button',{onClick:()=>setConf(false),style:{background:'#f3f4f6',color:'#374151'}},'Cancel')
+        )
+  );
+}
+
+// ── PAYMENTS ────────────────────────────────────────────────────
+function Payments({pays,svcs,onAdd,onView}){
+  const sorted=[...pays].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const total=sorted.reduce((a,p)=>a+(Number(p.amount)||0),0);
+  return h('div',null,
+    h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}},
+      h('div',{className:'stat-box',style:{background:'#f0fdf4',flex:1,marginRight:10}},
+        h('div',{className:'lbl',style:{color:'#16a34a'}},'Total Received'),
+        h('div',{className:'val',style:{color:'#15803d'}},fmt(total))
+      ),
+      h('button',{onClick:onAdd,style:{background:'linear-gradient(135deg,#f97316,#ea580c)',color:'#fff',border:'none',borderRadius:14,padding:'14px 16px',fontWeight:700,fontSize:13,cursor:'pointer',whiteSpace:'nowrap'}},
+        '+ Add Payment'
+      )
+    ),
+    sorted.length===0
+      ?h(Empty,{icon:'💳',text:'No payments logged yet',sub:'Log your weekly Amazon payout here'})
+      :h('div',{className:'card'},
+        sorted.map(p=>{
+          const linked=svcs.filter(s=>(p.serviceIds||[]).includes(s.id));
+          return h('div',{key:p.id,className:'row-item',onClick:()=>onView(p)},
+            h('div',null,
+              h('div',{className:'row-main'},dlbl(p.date)),
+              h('div',{className:'row-sub'},linked.length+' deliveries linked'),
+              p.notes&&h('div',{className:'row-sub'},p.notes)
+            ),
+            h('div',{className:'row-inc'},fmt(p.amount))
+          );
+        })
+      )
+  );
+}
+
+// ── PAY FORM ────────────────────────────────────────────────────
+function PayForm({svcs,pays,onClose,onSave}){
+  const [date,setDate]=useState(new Date().toISOString().split('T')[0]);
+  const [amount,setAmount]=useState('');
+  const [notes,setNotes]=useState('');
+  const [shot,setShot]=useState(null);
+  const [sel,setSel]=useState([]);
+
+  const unlinked=[...svcs].filter(s=>!pays.some(p=>(p.serviceIds||[]).includes(s.id)))
+    .sort((a,b)=>new Date(b.date)-new Date(a.date));
+  function toggle(id){setSel(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id])}
+  const selTotal=unlinked.filter(s=>sel.includes(s.id)).reduce((a,s)=>a+(Number(s.income)||0),0);
+
+  return h(Modal,{title:'Log Weekly Payment',onClose},
+    h(Field,{label:'Payment Date'},h('input',{className:'inp',type:'date',value:date,onChange:e=>setDate(e.target.value)})),
+    h(Field,{label:'Amount Received (£)',hint:'Amount Amazon transferred to your bank account'},
+      h('input',{className:'inp',type:'number',step:'0.01',value:amount,placeholder:'0.00',onChange:e=>setAmount(e.target.value)})
+    ),
+    h(ImgUpload,{label:'Bank transfer screenshot / SMS',value:shot,onChange:setShot}),
+    h(Field,{label:'Notes (optional)'},h('input',{className:'inp',value:notes,placeholder:'e.g. Week 1 June',onChange:e=>setNotes(e.target.value)})),
+    unlinked.length>0&&h('div',null,
+      h('label',{style:{fontSize:13,fontWeight:600,color:'#374151',display:'block',marginBottom:8}},'Link deliveries to this payment'),
+      h('div',{style:{maxHeight:200,overflowY:'auto'}},
+        unlinked.map(s=>h('div',{key:s.id,className:'svc-select'+(sel.includes(s.id)?' sel':''),onClick:()=>toggle(s.id)},
+          h('span',{style:{fontSize:13}},dlbl(s.date)),
+          h('div',{style:{display:'flex',alignItems:'center',gap:8}},
+            h('span',{style:{color:'#16a34a',fontWeight:600,fontSize:13}},fmt(s.income)),
+            sel.includes(s.id)&&h('span',{style:{color:'#f97316',fontWeight:700}},'✓')
+          )
+        ))
+      ),
+      sel.length>0&&h('div',{className:'summary-bar'},
+        h('span',{style:{color:'#f97316'}},sel.length+' deliveries selected'),
+        h('span',{style:{fontWeight:700,color:'#f97316'}},fmt(selTotal))
+      )
+    ),
+    h('button',{className:'btn-primary',onClick:()=>onSave({date,amount:parseFloat(amount)||0,notes,screenshot:shot,serviceIds:sel})},
+      '✅ Save Payment'
+    )
+  );
+}
+
+// ── PAY DETAIL ──────────────────────────────────────────────────
+function PayDetail({pay:p,svcs,onClose,onDelete}){
+  const [conf,setConf]=useState(false);
+  const linked=svcs.filter(s=>(p.serviceIds||[]).includes(s.id));
+  return h(Modal,{title:'Payment Details',onClose},
+    h('div',{className:'detail-block',style:{background:'#f0fdf4'}},
+      h('div',{className:'detail-row'},h('span',{className:'dlbl'},'📅 Date'),h('span',{className:'dval'},dlblLong(p.date))),
+      h('div',{className:'detail-row'},h('span',{className:'dlbl'},'💰 Amount'),h('span',{style:{fontWeight:700,color:'#16a34a',fontSize:18}},fmt(p.amount))),
+      p.notes&&h('div',{className:'detail-row'},h('span',{className:'dlbl'},'📝 Notes'),h('span',{className:'dval'},p.notes))
+    ),
+    p.screenshot&&h('div',null,
+      h('label',{style:{fontSize:13,fontWeight:600,color:'#374151',display:'block',marginBottom:6}},'📸 Bank Transfer Screenshot'),
+      h('img',{src:p.screenshot,style:{width:'100%',borderRadius:14}})
+    ),
+    linked.length>0&&h('div',null,
+      h('label',{style:{fontSize:13,fontWeight:600,color:'#374151',display:'block',marginBottom:8}},'🚗 Linked Deliveries'),
+      linked.map(s=>h('div',{key:s.id,style:{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'#f9fafb',borderRadius:10,marginBottom:6}},
+        h('span',{style:{fontSize:13}},dlbl(s.date)),
+        h('span',{style:{color:'#16a34a',fontWeight:600}},fmt(s.income))
+      )),
+      h('div',{style:{display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:13,paddingTop:8,borderTop:'1px solid #e5e7eb'}},
+        h('span',null,'Total (deliveries)'),h('span',{style:{color:'#16a34a'}},fmt(linked.reduce((a,s)=>a+(Number(s.income)||0),0)))
+      )
+    ),
+    !conf
+      ?h('button',{className:'btn-danger',onClick:()=>setConf(true)},'🗑 Delete this payment')
+      :h('div',{className:'confirm-row'},
+          h('button',{onClick:onDelete,style:{background:'#ef4444',color:'#fff'}},'Yes, delete'),
+          h('button',{onClick:()=>setConf(false),style:{background:'#f3f4f6',color:'#374151'}},'Cancel')
+        )
+  );
+}
+
+// ── REPORT ──────────────────────────────────────────────────────
+function Report({svcs,cats,tyYear}){
+  const [year,setYear]=useState(tyYear);
+  const yStart=new Date(year,3,6);
+  const yEnd=new Date(year+1,3,5);
+  const filtered=svcs.filter(s=>{const d=new Date(s.date);return d>=yStart&&d<=yEnd});
+
+  const income=filtered.reduce((a,x)=>a+(Number(x.income)||0),0);
+  const miles=filtered.reduce((a,x)=>a+Math.max(0,(Number(x.endMileage)||0)-(Number(x.startMileage)||0)),0);
+  const expByCat={};
+  filtered.forEach(sv=>(sv.expenses||[]).forEach(e=>{expByCat[e.catId]=(expByCat[e.catId]||0)+(Number(e.amount)||0)}));
+  const totExp=Object.values(expByCat).reduce((a,b)=>a+b,0);
+  const mileAllow=Math.min(miles,10000)*0.45+Math.max(0,miles-10000)*0.25;
+  const taxable=income-totExp-mileAllow;
+  const personalAllowance=12570;
+  const taxableAfterPA=Math.max(0,taxable-personalAllowance);
+  const estimatedTax=taxableAfterPA<=37700?taxableAfterPA*0.20:37700*0.20+(taxableAfterPA-37700)*0.40;
+  const ni4=taxable>12570?(Math.min(taxable,50270)-12570)*0.09+Math.max(0,taxable-50270)*0.02:0;
+
+  function download(){
+    const expLines=cats.filter(c=>expByCat[c.id]).map(c=>`  ${c.icon} ${c.name}: ${fmt(expByCat[c.id])}`);
+    const lines=[
+      '================================================',
+      '   HMRC SELF ASSESSMENT — TAX SUMMARY',
+      `   Tax Year ${year}/${year+1}`,
+      '================================================',
+      '',
+      `Period: ${yStart.toLocaleDateString('en-GB')} to ${yEnd.toLocaleDateString('en-GB')}`,
+      `Vehicle Reg: AF69UYZ`,
+      `Total Deliveries: ${filtered.length}`,
+      '',
+      '── INCOME ──────────────────────────────────────',
+      `Gross Income:                    ${fmt(income)}`,
+      '',
+      '── EXPENSES ────────────────────────────────────',
+      ...expLines,
+      `Total Expenses:                  ${fmt(totExp)}`,
+      '',
+      '── MILEAGE ─────────────────────────────────────',
+      `Total Miles Driven:              ${fmi(miles)}`,
+      `Mileage Allowance (45p/25p):     ${fmt(mileAllow)}`,
+      `  (${Math.min(miles,10000).toFixed(0)} mi @ 45p + ${Math.max(0,miles-10000).toFixed(0)} mi @ 25p)`,
+      '',
+      '── PROFIT ──────────────────────────────────────',
+      `Gross Profit (before mileage):   ${fmt(income-totExp)}`,
+      `Net Taxable Profit:              ${fmt(taxable)}`,
+      '',
+      '── TAX ESTIMATE ────────────────────────────────',
+      `Personal Allowance:              ${fmt(personalAllowance)}`,
+      `Income Tax (~20%/40%):           ${fmt(estimatedTax)}`,
+      `Class 4 NI (~9%/2%):             ${fmt(ni4)}`,
+      `Total Estimated Tax:             ${fmt(estimatedTax+ni4)}`,
+      '',
+      '================================================',
+      'NOTE: This is an estimate only.',
+      'File your return at: gov.uk/self-assessment',
+      `Report generated: ${new Date().toLocaleDateString('en-GB')}`,
+    ];
+    const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=`self-assessment-${year}-${year+1}.txt`;a.click();
+  }
+
+  return h('div',null,
+    h('div',{className:'card'},
+      h('div',{className:'card-header'},h('h3',null,'Select Tax Year')),
+      h('div',{style:{padding:14}},
+        h('select',{className:'inp',value:year,onChange:e=>setYear(Number(e.target.value))},
+          [0,1,2].map(i=>{const y=tyYear-i;return h('option',{key:y,value:y},y+'/'+(y+1));})
+        ),
+        h('div',{style:{fontSize:11,color:'#9ca3af',marginTop:6}},
+          yStart.toLocaleDateString('en-GB')+' to '+yEnd.toLocaleDateString('en-GB')
+        )
+      )
+    ),
+    h('div',{className:'big-profit'},
+      h('div',{className:'bp-lbl'},'Net Taxable Profit'),
+      h('div',{className:'bp-val'},fmt(taxable)),
+      h('div',{className:'bp-sub'},'After expenses & HMRC Mileage Allowance')
+    ),
+    filtered.length===0&&h('div',{style:{background:'#fef9c3',border:'1px solid #fde047',borderRadius:14,padding:14,fontSize:13,color:'#854d0e',textAlign:'center',marginBottom:12}},
+      '⚠️ No deliveries found for this tax year. Log your deliveries first.'
+    ),
+    h('div',{className:'card'},
+      h('div',{className:'card-header'},h('h3',null,'Tax Year Summary')),
+      h('div',{style:{padding:'0 16px 4px'}},
+        rRow('Total Deliveries',filtered.length),
+        rRow('💰 Gross Income',fmt(income),'#16a34a'),
+        rRow('💸 Total Expenses','-'+fmt(totExp),'#ef4444'),
+        rRow('🚗 Total Miles',fmi(miles)),
+        rRow('📐 HMRC Mileage Allowance','-'+fmt(mileAllow),'#3b82f6'),
+        h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 0',fontSize:14,fontWeight:700}},
+          h('span',null,'✅ Net Taxable Profit'),
+          h('span',{style:{color:'#f97316',fontSize:16}},fmt(taxable))
+        )
+      )
+    ),
+    taxable>0&&h('div',{className:'card'},
+      h('div',{className:'card-header'},h('h3',null,'Estimated Tax Liability')),
+      h('div',{style:{padding:'0 16px 4px'}},
+        rRow('Personal Allowance (tax-free)',fmt(personalAllowance),'#6b7280'),
+        rRow('Income Tax (~20%)',fmt(estimatedTax),'#ef4444'),
+        rRow('Class 4 NI (~9%)',fmt(ni4),'#f97316'),
+        h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 0',fontSize:14,fontWeight:700,borderTop:'2px solid #f3f4f6',marginTop:4}},
+          h('span',null,'Total Estimated'),
+          h('span',{style:{color:'#dc2626',fontSize:16}},fmt(estimatedTax+ni4))
+        )
+      ),
+      h('div',{style:{padding:'0 16px 12px',fontSize:11,color:'#9ca3af'}},'* Estimate only. HMRC will calculate the exact amount.')
+    ),
+    Object.keys(expByCat).length>0&&h('div',{className:'card'},
+      h('div',{className:'card-header'},h('h3',null,'Expenses by Category')),
+      h('div',{style:{padding:'0 16px 4px'}},
+        cats.filter(c=>expByCat[c.id]).map(c=>
+          h('div',{key:c.id,style:{display:'flex',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid #f3f4f6',fontSize:13}},
+            h('span',null,c.icon+' '+c.name),
+            h('span',{style:{fontWeight:600,color:'#ef4444'}},fmt(expByCat[c.id]))
+          )
+        ),
+        h('div',{style:{display:'flex',justifyContent:'space-between',padding:'10px 0',fontWeight:700,fontSize:13}},
+          h('span',null,'Total'),h('span',{style:{color:'#ef4444'}},fmt(totExp))
+        )
+      )
+    ),
+    h('div',{className:'info-box info-amber'},
+      h('b',null,'📋 Self Assessment Reminder'),h('br'),
+      'Online filing deadline: 31 January · Tax year: 6 April – 5 April · Mileage Allowance: 45p/mi (first 10,000 mi), 25p/mi after · File at: gov.uk/self-assessment'
+    ),
+    h('button',{onClick:download,style:{width:'100%',padding:15,background:'#1f2937',color:'#fff',border:'none',borderRadius:16,fontSize:15,fontWeight:700,cursor:'pointer'}},
+      '📥 Download Full Self Assessment Report'
+    )
+  );
+}
+
+// ── SETTINGS ────────────────────────────────────────────────────
+function Settings({cats,svcs,pays,saveCats,onRestore}){
+  const [showAdd,setShowAdd]=useState(false);
+  const [name,setName]=useState('');
+  const [icon,setIcon]=useState('📦');
+  const fileRef=useRef();
+  const ICONS=['⛽','🍔','🔧','🛡️','🅿️','🔌','📦','☕','🏥','🛒','💊','📱','🛞','🧴','🍕'];
+
+  function addCat(){
+    if(!name.trim())return;
+    saveCats([...cats,{id:gid(),name:name.trim(),icon}]);
+    setName('');setShowAdd(false);
+  }
+  function backup(){
+    const data=JSON.stringify({cats,services:svcs,payments:pays,version:2,backedUpAt:new Date().toISOString()},null,2);
+    const blob=new Blob([data],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=`flex-backup-${new Date().toISOString().split('T')[0]}.json`;a.click();
+  }
+  function restore(e){
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>{
+      try{
+        const d=JSON.parse(ev.target.result);
+        if(d.services&&d.payments&&d.cats){
+          if(window.confirm('This will replace all current data with the backup. Are you sure?'))onRestore(d);
+        }else alert('Invalid backup file.');
+      }catch{alert('Error reading file.');}
+    };
+    r.readAsText(f);e.target.value='';
+  }
+
+  return h('div',null,
+    h('div',{className:'card'},
+      h('div',{className:'card-header'},
+        h('h3',null,'Expense Categories'),
+        h('button',{onClick:()=>setShowAdd(!showAdd),style:{background:'#fff7ed',color:'#f97316',border:'none',borderRadius:20,padding:'4px 12px',fontSize:12,fontWeight:600,cursor:'pointer'}},showAdd?'Close':'+ New')
+      ),
+      showAdd&&h('div',{style:{padding:14,background:'#fff7ed',borderBottom:'1px solid #f0f0f0'}},
+        h('input',{className:'inp',value:name,placeholder:'Category name',onChange:e=>setName(e.target.value),style:{marginBottom:10}}),
+        h('div',{className:'icon-grid',style:{marginBottom:10}},
+          ICONS.map(ic=>h('button',{key:ic,className:'icon-btn'+(icon===ic?' active':''),onClick:()=>setIcon(ic)},ic))
+        ),
+        h('div',{style:{display:'flex',gap:8}},
+          h('button',{onClick:addCat,style:{flex:1,padding:10,background:'#f97316',color:'#fff',border:'none',borderRadius:12,fontWeight:600,fontSize:13,cursor:'pointer'}},'Save'),
+          h('button',{onClick:()=>setShowAdd(false),style:{flex:1,padding:10,background:'#f3f4f6',color:'#374151',border:'none',borderRadius:12,fontWeight:600,fontSize:13,cursor:'pointer'}},'Cancel')
+        )
+      ),
+      cats.map(c=>h('div',{key:c.id,className:'row-item'},
+        h('span',null,c.icon+' '+c.name),
+        h('button',{onClick:()=>saveCats(cats.filter(x=>x.id!==c.id)),style:{background:'#fef2f2',color:'#ef4444',border:'none',borderRadius:8,padding:'4px 10px',fontSize:12,cursor:'pointer'}},'Remove')
+      ))
+    ),
+    h('div',{className:'card'},
+      h('div',{className:'card-header'},h('h3',null,'Summary')),
+      h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,padding:14}},
+        h('div',{style:{background:'#f9fafb',borderRadius:12,padding:12,textAlign:'center'}},h('div',{style:{fontWeight:700,fontSize:18}},svcs.length),h('div',{style:{fontSize:11,color:'#6b7280'}},'Deliveries')),
+        h('div',{style:{background:'#f9fafb',borderRadius:12,padding:12,textAlign:'center'}},h('div',{style:{fontWeight:700,fontSize:18}},pays.length),h('div',{style:{fontSize:11,color:'#6b7280'}},'Payments')),
+        h('div',{style:{background:'#f9fafb',borderRadius:12,padding:12,textAlign:'center'}},h('div',{style:{fontWeight:700,fontSize:18}},cats.length),h('div',{style:{fontSize:11,color:'#6b7280'}},'Categories'))
+      )
+    ),
+    h('div',{className:'card'},
+      h('div',{className:'card-header'},h('h3',null,'Backup & Restore')),
+      h('div',{style:{padding:14,display:'flex',flexDirection:'column',gap:8}},
+        h('button',{onClick:backup,style:{padding:14,background:'linear-gradient(135deg,#3b82f6,#1d4ed8)',color:'#fff',border:'none',borderRadius:14,fontWeight:700,fontSize:14,cursor:'pointer'}},'📥 Download Full Backup (JSON)'),
+        h('button',{onClick:()=>fileRef.current.click(),style:{padding:14,background:'#f3f4f6',color:'#374151',border:'none',borderRadius:14,fontWeight:700,fontSize:14,cursor:'pointer'}},'📤 Restore from Backup File'),
+        h('input',{ref:fileRef,type:'file',accept:'.json',style:{display:'none'},onChange:restore}),
+        h('p',{style:{fontSize:11,color:'#9ca3af',textAlign:'center'}},'Backup includes all data and photos')
+      )
+    ),
+    h('div',{className:'info-box info-blue'},
+      h('b',null,'🇬🇧 UK Tax Guide for Amazon Flex'),h('br'),
+      'As a self-employed driver you can deduct actual expenses OR claim HMRC Mileage Allowance (45p/mi). You cannot claim both for the same journey. Filing deadline: 31 January. Register at: gov.uk/self-assessment'
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
